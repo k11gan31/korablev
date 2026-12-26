@@ -465,12 +465,14 @@ function showModel(){
  ];
  pages.innerHTML=`<div class="showcase model-page"><div class="armory">
  <div class="mini">Группа «Синяя Роза» · Полигон</div>
- <h3>АСВК</h3>
+ <div class="model-top"><h3>АСВК</h3>
+ <div class="scale-box"><button id="out" aria-label="Отдалить">−</button><output id="magnify">1,0×</output><button id="in" aria-label="Приблизить">+</button></div></div>
  <div class="model-window">
  <canvas id="rifle" tabindex="0" aria-label="АСВК. Перетаскивайте для вращения или используйте клавиши со стрелками."></canvas>
  ${thoughts.map(([name],i)=>`<button class="model-pin" data-part="${i}" aria-label="${name}">${svg('more')}</button>`).join('')}
  </div>
- <div class="orbit"><span>Потяни, чтобы повернуть</span><button id="side" class="control">${svg('turn')}Другая сторона</button><button id="reset" class="control">Сбросить</button></div>
+ <div class="orbit"><span>Потяни для вращения · Колесо или щипок для масштаба</span>
+ <button class="control" id="legs" aria-pressed="false">Сошки</button><button class="control" id="marks" aria-pressed="true">Метки</button><button id="side" class="control">${svg('turn')}Другая сторона</button><button id="reset" class="control">Сбросить</button></div>
  <div class="points">${thoughts.map(([name],i)=>`<button class="control" data-part="${i}">${name}</button>`).join('')}</div>
  <div id="memory"></div></div></div>`;
  function select(n){
