@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s);
 const svg=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const files={
+  ...Object.fromEntries("var lily margaret cats pup ward letterBen winter window tiles oxide rook".split(" ").map(k=>[k,"assets/ink-"+k+".webp"])),
   friends:'assets/friends.webp',home:'assets/home.webp',fold:'assets/fold.webp',brass:'assets/brass.webp',
   metal:'assets/metal.webp',blank:'assets/blank.webp',crossback:'assets/cross-back.webp',medalback:'assets/medal-back.webp',
   cover:'assets/cover.webp',journal:'assets/journal.webp',
@@ -135,18 +136,19 @@ function reader(entries){
    <span>${safe(e.label)}</span>${book?`<small>${safe(e.mark)}</small>`:''}</a>`).join('');
  const select=entries.map((e,i)=>`<option value="${i}" ${i===current?'selected':''}>${safe(e.label)}${book?' · '+safe(e.mark):''}</option>`).join('');
  const details=!book && current===0?`<dl class="details">${archiveData.facts.map(([a,b],i)=>`<div class="${i>5?'long':''}"><dt>${safe(a)}</dt><dd>${safe(b)}</dd></div>`).join('')}</dl>`:'';
- const body=entry.body.map(p=>`<p${p.startsWith('—')?' class="speech"':''}>${safe(p)}</p>`).join('');
+ const body=entry.body.map((p,i)=>(entry.art?.[i]?zoomButton(...entry.art[i],"ink"):"")+`<p${p.startsWith('—')?' class="speech"':''}>${safe(p)}</p>`).join('');
  const last=current===entries.length-1;
  const insert=book?([['home','Сергиев Посад'],null,null,null,null,['friends','Серёга и Илья'],null,['home','Снимок из дома']][current]):null;
  pages.innerHTML=`<div class="book-layout">
   <aside class="chapters" aria-label="${book?'Записи':'Оглавление'}">
    <div class="chapter-head"><img src="${files[book?'journal':'cover']}" alt="">
-   <div class="mini">${book?'Записи · 2017':'Биография'}</div></div>
+   <div class="mini">${book?'Тетрадь Ильи':'Биография'}</div></div>
    <div class="chapter-list">${list}</div>
   </aside>
   <div class="mobile-list">${svg('list')}<select id="mobile-index" aria-label="${book?'Выбрать запись':'Выбрать главу'}">${select}</select>${svg('down')}</div>
   <div class="reading" role="region" tabindex="0" aria-label="${safe(entry.title)}">
     <div class="sheet">
+      ${book?`<div role="navigation" class="tabs-ink" aria-label="Разделы дневника">${[[0,'2017'],[10,'Рисунки'],[18,'После плена']].map(([idx,label],j)=>`<a href="#diary/${idx+1}" ${(current<10?0:current<18?1:2)===j?'aria-current="true"':''}>${label}</a>`).join('')}</div>`:''}
       <div class="entry-head"><div class="mini">${safe(entry.mark)}</div><h3>${safe(entry.title)}</h3></div>
       ${book && current===0?`<p class="inside-cover">${safe(archiveData.intro)}</p>`:''}
       ${details}
@@ -720,7 +722,7 @@ function tuner(){
 
 // На этом устройстве сохраняются только отметки прочтения
 const seen=new Set((getPref('trail3')||'').split(',').filter(Boolean));
-const goals=[...keeps.map(([n],i)=>['k'+i,'trunk/'+(i+2),n+' · оборот']),...['Складень','Жетон','Снимок','Чай','Винтовка','Орден','Медаль'].map((t,i)=>{let k=['relics/1','relics/2','photo/1','tea/1','rifle/1','awards/1','awards/2'][i];return [k,k,t]}),...archiveData.diary.map((e,i)=>['d'+i,'diary/'+(i+1),e.label+' · '+e.mark]),['audio','radio/1','Эфир «Чарли» до конца']];
+const goals=[...keeps.map(([n],i)=>['k'+i,'trunk/'+(i+2),n+' · оборот']),...['Складень','Жетон','Снимок','Чай','Винтовка','Орден','Медаль'].map((t,i)=>{let k=['relics/1','relics/2','photo/1','tea/1','rifle/1','awards/1','awards/2'][i];return [k,k,t]}),...archiveData.diary.slice(0,10).map((e,i)=>['d'+i,'diary/'+(i+1),e.label+' · '+e.mark]),['audio','radio/1','Эфир «Чарли» до конца']];
 const finished=()=>goals.every(([k])=>seen.has(k));
 function saveProgress(){
  setPref('trail3',[...seen].join(','));
