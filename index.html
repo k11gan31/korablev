@@ -9,6 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="desk.css">
+<link rel="stylesheet" href="archive.css">
 <script defer src="content.js"></script>
 <script defer src="model.js"></script>
 <script defer src="app.js"></script>
@@ -71,6 +72,7 @@
     </div>
   </div>
 </header>
+<section id="life" hidden aria-label="Биография"></section>
 <main>
 <section class="hero" aria-labelledby="callsign">
   <img class="scene" src="assets/cover.webp" fetchpriority="high" alt="Илья Кораблев в горах. В тумане над лесом парит коршун.">
@@ -84,19 +86,22 @@
       <li><svg aria-hidden="true"><use href="#i-unit"/></svg>Группа «Синяя Роза»</li>
     </ul>
     <div class="actions">
-      <a class="btn gold" href="#desk"><svg aria-hidden="true"><use href="#i-table"/></svg>Осмотреть стол</a>
-      <a class="btn" href="#bio/1"><svg aria-hidden="true"><use href="#i-folder"/></svg>Личное дело</a>
+      <a class="btn gold" href="#bio/2"><svg><use href="#i-book"/></svg>Читать биографию</a>
+      <a class="btn" href="#desk"><svg aria-hidden="true"><use href="#i-table"/></svg>Осмотреть стол</a>
     </div>
   </div>
 </section>
 <section class="wrap materials" id="desk" aria-labelledby="material-title">
   <div class="section-line"><h2 id="material-title">Личный стол</h2><span></span>
   <button class="pin-toggle" aria-pressed="true"><svg aria-hidden="true"><use href="#i-scope"/></svg><b>Скрыть метки</b></button></div>
+<div class="shelf"><a href="#trunk/1"><svg><use href="#i-box"/></svg>Армейский ящик</a><a href="#atlas/1"><svg><use href="#i-scope"/></svg>Карта службы</a><a href="#docs/1"><svg><use href="#i-folder"/></svg>Архив BSAA</a><a href="#tuner/1"><svg><use href="#i-radio"/></svg>Приёмник</a></div>
   <div class="desk-scene">
     <img src="assets/desk.webp" alt="Под светом настольной лампы лежат награды, дневник, снимок с Чувашом, жетон, винтовка, рация и складень.">
     <div id="hotspots"></div>
+<a id="seal" hidden href="#last/1">Папе</a>
   </div>
   <div id="desk-list" aria-label="Предметы на столе"></div>
+<div class="weather"><button id="day"></button><button id="rain"></button><button id="motion"></button><button id="track"></button></div><div id="trail" hidden></div>
 </section>
 </main>
 <footer class="wrap foot"><span>BSAA &nbsp; / &nbsp; Синяя Роза</span><span>Личное дело № 0315</span></footer>

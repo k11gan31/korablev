@@ -187,7 +187,7 @@ function reader(entries){
 }
 // Интерактивные материалы и точки на столе
 let returnDesk=false,dispose=null;
-const desc={
+const desc={trunk:['Армейский ящик','box'],docs:['Архив BSAA','folder'],atlas:['Карта службы','scope'],tuner:['Приёмник','radio'],last:['Письмо домой','book'],
   case:['Наградной футляр','award'],photo:['Снимок из архива','photo'],tea:['Чай остыл','photo'],
   letter:['Неотправленное письмо','book'],radio:['Радиоэфир','radio'],rifle:['Личное оружие','scope']
 };
@@ -251,7 +251,7 @@ function handleDiary(ev){
 }
 pages.addEventListener('click',handleDiary);
 function special(entries){
- const actions={radio:showRadio,case:showCase,photo:showPhoto,tea:showPhoto,letter:showLetter,rifle:showModel};
+ const actions={trunk,docs,atlas,tuner,last:lastLetter,radio:showRadio,case:showCase,photo:showPhoto,tea:showPhoto,letter:showLetter,rifle:showModel};
  if(actions[section])actions[section]();else exhibit(entries);
  pages.scrollTop=0;
  const title=pages.querySelector('h3');
@@ -409,7 +409,7 @@ function showRadio(){
  <div class="transceiver">
  <div class="radio-pane">
  <div class="mini">Группа «Чарли» / Аудиозапись</div>
- <h3>Операция в лаборатории</h3>
+ <h3>Операция в лаборатории</h3><a class="control tuning" href="#tuner/1">Настроить частоту →</a>
  <div class="receiver"><div class="rline"><span id="station">Канал открыт</span><span class="meter">▂▄▆█</span></div>
  <div class="spectrum">${peaks.map(v=>`<i style="height:${v}%"></i>`).join('')}<input id="seek" type="range" min="0" max="40" value="0" step=".05" aria-label="Перемотать запись"></div>
  <div class="rline"><time id="elapsed">00:00</time><time>00:40</time></div></div>
@@ -442,7 +442,7 @@ function showRadio(){
  const start=async()=>{
    try{await stream.play()}catch{transmit.textContent='Воспроизведение недоступно. Ниже можно прочитать расшифровку.'}
  };
- function playing(){
+ function playing(){if(stream.ended)mark('audio');
   play.innerHTML=stream.paused?svg('play')+(stream.ended?'Слушать снова':stream.currentTime?'Продолжить':'Слушать запись'):svg('pause')+'Пауза';
   wind.volume=stream.paused?.56:.09;
  }
@@ -482,7 +482,7 @@ function showModel(){
 }
 
 function route(){
- const old=section, before=current;
+ idle.pause();clearTimeout(timer);const old=section, before=current;
  if(dispose){dispose();dispose=null}
  $('#bell').pause(); $('#pagesound').pause();
  if(!$('#comms').paused)$('#comms').pause();
@@ -492,10 +492,10 @@ function route(){
  if(next==='desk'||next==='home')returnDesk=next==='desk';
  toggleMenu(false);
  if(light.open)light.close();
- const match=/^#(bio|diary|awards|relics|case|tea|photo|radio|letter|rifle)(?:[/]([0-9]+))?$/.exec(location.hash);
+ const match=/^#(bio|diary|awards|relics|case|tea|photo|radio|letter|rifle|trunk|docs|atlas|tuner|last)(?:[/]([0-9]+))?$/.exec(location.hash);
  if(!match){
    if(viewer.open)viewer.close();
-   section='';document.title=originalTitle;
+   section='';resetIdle();document.title=originalTitle;
    pages.replaceChildren();
    if(next==='desk')requestAnimationFrame(()=>$('#desk').scrollIntoView({block:'start'}));
    if(next==='home')window.scrollTo(0,0);
@@ -508,7 +508,9 @@ function route(){
  viewer.dataset.kind=section;
  document.title=entries[current].title+' · Коршун';
  $('#section-name').innerHTML=svg(signs[section])+labels[section];
+ if(section==='bio'){if(viewer.open)viewer.close();pages.replaceChildren();openLife(entries);return}
  if(!viewer.open)viewer.showModal();
+ if(['relics','photo','rifle','tea','awards'].includes(section))mark(section+'/'+(current+1));
  if(reading)reader(entries);else special(entries);
  if(old==='diary' && section==='diary' && before!==current){
    $('.sheet').classList.add(current>before?'turn-next':'turn-prev');
@@ -516,6 +518,9 @@ function route(){
  }
  options(reading);
  if(section==='diary'){
+   const page=$('.reading'),key='d'+current;
+   const check=()=>{if(page.isConnected&&page.scrollTop+page.clientHeight>=page.scrollHeight-18)mark(key)};
+   page.addEventListener('scroll',check);requestAnimationFrame(check);
    document.querySelectorAll('body > header a[href^="#diary"],main a[href^="#diary"]').forEach(a=>a.href=href('diary',current));
  }
 }
@@ -557,10 +562,216 @@ light.onpointermove=e=>{
 $('#lightbox img').ondragstart=e=>e.preventDefault();
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape' && nav.classList.contains('open')){toggleMenu(false);menu.focus()}
- if(!viewer.open||light.open||e.altKey||e.metaKey||e.ctrlKey||['SELECT','INPUT','CANVAS'].includes(e.target.tagName))return;
+ if(section==='bio'&&e.key==='Escape'){location.hash=returnDesk?'#desk':'#home';return}
+ if((!viewer.open&&section!=='bio')||light.open||e.altKey||e.metaKey||e.ctrlKey||['SELECT','INPUT','CANVAS'].includes(e.target.tagName))return;
  const step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
  if(step && sections[section][current+step]){e.preventDefault();location.hash=href(section,current+step)}
 });
+// Полноэкранная биография
+const life=$('#life'), art=['assets/ch-0.webp','assets/ch-1.webp','assets/ch-2.webp','assets/ch-3.webp','assets/ch-4.webp','assets/ch-5.webp','assets/ch-6.webp','assets/ch-7.webp','assets/ch-8.webp'];
+const years=['1988–2017','1988','2005','2006','2006','2008','2009','2010','2016–17'];
+function openLife(entries){
+ const e=entries[current],n=current+1;
+ document.body.classList.add('inlife');life.hidden=false;
+ life.innerHTML=`<header class="lifehead"><a href="#home">← <span>Досье</span></a>
+ <label>${svg('list')}<select aria-label="Выбрать главу">${entries.map((o,i)=>`<option value="${i+1}" ${current===i?'selected':''}>${pad(i+1)} · ${safe(o.label)}</option>`).join('')}</select></label>
+ <button id="ls" aria-label="Уменьшить шрифт">А−</button><button id="ll" aria-label="Увеличить шрифт">А+</button>
+ <button id="lquiet" aria-label="Выключить звук" ${wind.paused?'hidden':''}>${svg('radio')}</button>
+ <a href="#desk" aria-label="К столу">${svg('table')}<span>К столу</span></a><i></i></header>
+ <div class="spread"><aside style="background-image:linear-gradient(0deg,#070e11f5,transparent 74%),url('${art[current]}')">
+ <div class="record">Глава ${pad(n)} / ${pad(entries.length)}</div><strong>${years[current]}</strong>
+ <div class="spine">${entries.map((o,i)=>`<a href="#bio/${i+1}" aria-label="${safe(o.label)}" title="${safe(o.label)}" aria-current="${i===current}">${pad(i+1)}</a>`).join('')}</div></aside>
+ <div class="prose"><div class="mini">${safe(e.mark)}</div><h2 tabindex="-1">${safe(e.title)}</h2>
+ ${current?'':`<details><summary>Анкетные данные</summary><dl class="details">${archiveData.facts.map(([a,b])=>`<div><dt>${safe(a)}</dt><dd>${safe(b)}</dd></div>`).join('')}</dl></details>`}
+ <article>${e.body.map(p=>`<p>${safe(p)}</p>`).join('')}</article>
+ ${relatedLinks([...(connections['bio/'+n]||[]),['atlas/'+[1,1,2,4,4,5,6,7,7][current],'Карта службы']])}
+ <div class="pager"><a href="${current?'#bio/'+current:'#home'}">← Назад</a><span>${pad(n)} / 09</span>
+ <a href="${n<entries.length?'#bio/'+(n+1):'#diary/1'}">${n<entries.length?'Далее':'Дневник'} →</a></div></div></div>`;
+ $('#life select').onchange=e=>location.hash='#bio/'+e.target.value;
+ $('#lquiet').onclick=()=>{wind.pause();$('#lquiet').hidden=true};
+ function size(d){fontSize=clamp(fontSize+d,-1,3);life.style.setProperty('--size',fontSize);setPref('size',fontSize);$('#ls').disabled=fontSize<=-1;$('#ll').disabled=fontSize>=3}
+ $('#ls').onclick=()=>size(-1);$('#ll').onclick=()=>size(1);size(0);
+ const progress=()=>$('.lifehead i').style.width=100*clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight),0,1)+'%';
+ window.addEventListener('scroll',progress);window.addEventListener('resize',progress);
+ window.scrollTo(0,0);$('.prose h2').focus({preventScroll:true});progress();
+ dispose=()=>{window.removeEventListener('scroll',progress);window.removeEventListener('resize',progress);life.hidden=true;life.replaceChildren();document.body.classList.remove('inlife')};
+}
+const keeps=[
+ ['Снимок',25,31,29,33,'На этом снимке оба смеются. Чуваш всегда говорил, что по команде «смирно» у него первым сдаётся левый уголок рта.','Серёга и Илья. Второй кадр. Первый засветили.','photo/1','К фотографии со стола'],
+ ['Письмо отца',69,29,38,27,'Илюша, ты в прошлый раз так и не забрал свои карандаши. Мама хотела убрать их в шкаф, а я оставил у окна. Приедешь — нарисуем один и тот же двор. Потом поменяемся листами.','Я калитку починил. Теперь открывается внутрь. Папа.','bio/2','Мастерская отца'],
+ ['Гильза',21,66,16,17,'Отполирована до блеска. Если повернуть к свету, на боку проступают четыре неровные цифры. Илья хранил её вместе с наброском Чуваша.','2006   •   С.','diary/6','Рисунок из дневника'],
+ ['Военный билет',48,65,19,38,'Сгиб обложки заклеен изнутри. На последней странице остался след от фотографии, которую Илья годами носил с собой.','И. А. Кораблев · Выпуск 2005 г. · Уволен в запас в 2010 г.','bio/3','Рязань и Тольятти'],
+ ['Чётки и крест',76,64,22,38,'Здесь одна бусина светлее остальных. Отец выточил её из обрезка липовой доски, когда Илья в первый раз приехал в отпуск.','«Защищать слабых — это и есть настоящая вера».','relics/1','Открыть складень']
+];
+const trunkPic='assets/trunk.webp';
+function trunk(){
+ let index=current-1,opened=index>=0||!!trunk.open;
+ pages.innerHTML=`<div class="showcase vault"><div class="trunk"><div class="chestpan"><img src="${trunkPic}" alt="Вещи Ильи в армейском ящике">
+ ${keeps.map(([name,x,y,w,h],i)=>`<a href="#trunk/${i+2}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-label="${name}" class="hotspot"><span class="pin">${svg('more')}</span></a>`).join('')}
+ <button class="lid"><small>И. А. КОРАБЛЕВ</small><strong>№ 0315</strong><span>Открыть ящик</span></button></div>
+ <button class="control" id="shutBox">Закрыть ящик</button></div>
+ <section class="trunktext"><div class="mini">Личные вещи · Реконструкция</div><h3>Армейский ящик</h3><div id="keeps"></div></section></div>`;
+ const labels=keeps.map(([name],i)=>`<a href="#trunk/${i+2}" aria-current="${i===index}">${seen.has('k'+i)?'✓ ':''}${name}</a>`).join('');
+ function lid(isOpen){
+  trunk.open=isOpen;
+  $('.chestpan').classList.toggle('unlocked',isOpen);$('#shutBox').hidden=!isOpen;
+  document.querySelectorAll('.chestpan a').forEach(a=>a.inert=!isOpen);
+  $('.lid').inert=isOpen;
+  $('#keeps').innerHTML=isOpen?`<p>Выбери предмет и посмотри, что на обороте.</p><div class="links">${labels}</div>`:'<p>На крышке под слоем зелёной краски едва видны инициалы. Обе защёлки поддаются с первого раза.</p>';
+ }
+ $('.lid').onclick=()=>{lid(true);$('#shutBox').focus({preventScroll:true})};
+ $('#shutBox').onclick=()=>{trunk.open=false;if(index>=0)location.hash='#trunk/1';else lid(false)};
+ lid(opened);
+ if(index<0)return;
+ const [name,x,y,w,h,body,back,to,title]=keeps[index];
+ $('.trunktext h3').textContent=name;
+ const face=`<span class="detailpic" style="background-image:url('${trunkPic}');background-size:${10000/w}% auto;background-position:${(x-w/2)/(100-w)*100}% ${(y-h/2)/(100-h)*100}%;width:min(100%,calc(var(--height) * ${1.5*w/h}));aspect-ratio:${1.5*w/h}"></span>`;
+ $('#keeps').innerHTML=rotator(face,`<span>${back}</span>`,'souvenir',name)+`<p>${body}</p>${relatedLinks([[to,title],['trunk/1','Положить обратно']])}`;
+ $('#enlarge').remove();bindTurn(null,()=>mark('k'+index));
+ if(innerWidth<801)requestAnimationFrame(()=>$('.trunktext')?.scrollIntoView({block:'start'}));
+}
+const reports=[
+ ['Психологическое заключение','При разговоре о службе переходит на фамилии и даты. Лишь однажды назвал сослуживца по имени.','Сергей, позывной «Чуваш».','На обороте опросника — карандашный портрет. Просил вернуть лист после беседы.','Психолог группы','diary/6'],
+ ['Рапорт командира','Во время отхода боец прикрывал группу. В представлении к награде попросил указать имена тех, кто остался на месте боя.','В кармане гимнастёрки обнаружен жетон погибшего радиста.','При возвращении в часть передан Кораблеву.','Майор «Байкал»','bio/5'],
+ ['Медицинская карта','Осмотр после учебного выхода. На переносице глубокий след от края маски. В графе жалоб поставил прочерк.','Со слов напарника, вторую ночь спит при свете.','При повторном опросе попросил разрешить оставить настольную лампу.','Дежурный врач','diary/8'],
+ ['Журнал наблюдения','После отбоя сотрудник вернулся в комнату связи. Принёс с собой полевую тетрадь.','Частота 107,3. Передача адресована Сергею.','Вызова в журнале нет. Ответ не получен.','Смена Б','tuner/1']
+];
+function docs(){
+ const [title,a,b,c,author,target]=reports[current],key='doc'+current;
+ pages.innerHTML=`<div class="showcase papers"><aside><div class="mini">BSAA / 0315</div>${reports.map(([t],i)=>`<a aria-current="${current===i}" href="#docs/${i+1}">${pad(i+1)} &nbsp; ${t}</a>`).join('')}</aside>
+ <section class="pagefile"><strong>СЕКРЕТНО</strong><small>BSAA &nbsp; / &nbsp; ЛИЧНОЕ ДЕЛО &nbsp; 0315–${pad(current+1)}</small><h3>${title}</h3>
+ <p>${a}</p><button id="coverline" aria-expanded="false">Открыть скрытую строку</button><p>${c}</p>
+ <em>${author}</em><small>Художественная реконструкция</small>${relatedLinks([[target,'К материалам дела']])}</section></div>`;
+ let open=seen.has(key);
+ function update(){const t=$('#coverline');t.textContent=open?b:'Открыть скрытую строку';t.setAttribute('aria-expanded',open)}
+ update();$('#coverline').onclick=()=>{open=!open;if(open)mark(key);else{seen.delete(key);saveProgress()}update();soundFx('pagesound')};
+}
+const stops=[
+ ['Сергиев Посад',30,18,2,1,'Из окна было видно, как снег ложится на колокольню. Если ветер дул в нашу сторону, дрожало стекло.'],
+ ['Рязань',37,33,3,2,'Первые недели помню по мокрым беретам. Строем идёшь, а у всех с левого уха капает.'],
+ ['Тольятти',76,29,3,2,'После училища — третья бригада. В казарме отвели койку у окна.'],
+ ['Северный Кавказ',48,72,4,3,'Осень. Туман стоял так низко, что сосны из него росли сразу с середины.'],
+ ['Цхинвал',50,89,6,5,'В пустой раме висела занавеска. Помню, что на ней были вышиты красные петухи.'],
+ ['Дагестан',75,80,7,6,'Весна в горах. Издалека казалось, что крыша одного дома служит двором соседнему.'],
+ ['Тверская область',14,9,8,7,'В первый день в лесничестве проспал до обеда. Никто не разбудил.']
+];
+function atlas(){
+ const [name,x,y,chapter,pic,note]=stops[current];
+ pages.innerHTML=`<div class="showcase atlas"><div class="chart">
+ <svg viewBox="0 0 600 620" preserveAspectRatio="none" aria-hidden="true">
+ <defs><pattern id="gridK" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M44 0H0V44" stroke="#755829" opacity=".25" stroke-width="1"/></pattern></defs>
+ <path fill="#88a5a0" stroke="#526e69" d="M0 461Q85 500 110 484L146 469 184 497 233 550 219 576 236 620H0ZM600 386L525 390 483 424 472 489 500 534 520 539 504 591 531 620H600"/>
+ <path stroke="#557e83" stroke-width="4" d="M27 9 Q105 91 146 60T204 26Q229 5 245 63T288 98Q333 80 340 109T437 121Q490 118 464 166T437 198Q458 211 406 252T432 354L498 410"/>
+ <path stroke="#557e83" d="M142 100Q256 139 223 203T287 202Q339 204 340 109M169 159Q90 171 140 288T80 426L90 484"/>
+ <path fill="url(#gridK)" stroke="none" d="M0 0H600V620H0Z"/>
+ ${Array.from({length:26},(_,i)=>`<path stroke="#806138" opacity=".3" d="M${i*19} 0q-70 140 10 240t-50 160 -20 200"/>`).join('')}
+ ${Array.from({length:34},(_,i)=>`<path stroke="#604e36" opacity=".6" transform="translate(${162+i*9},${460+i*2+Math.sin(i)*17})" d="M0 0l10 -16 12 16m-14 -11 9 9"/>`).join('')}
+ <polyline points="${stops.map(s=>s[1]*6+','+s[2]*6.2).join(' ')}" stroke="#9d3524" stroke-dasharray="6 6" stroke-width="2.5"/>
+ </svg><span class="north">↑<br>С</span><em>Волга</em>
+ ${stops.map(([place,a,b],i)=>`<a style="left:${a}%;top:${b}%" aria-current="${i===current}" href="#atlas/${i+1}"><i></i><span style="${a>60?'right:100%':a<20?'left:100%':'left:50%;transform:translateX(-50%);top:85%'}">${place}</span></a>`).join('')}</div>
+ <section><div class="mini">Карта-схема · ${pad(current+1)} / 07</div><h3>${name}</h3>
+ <figure><img src="${art[pic]}" alt="${name}"><figcaption>${years[chapter-1]} · ${name}</figcaption></figure>
+ <p>${note}</p><small>По мотивам биографии · без масштаба</small>
+ ${relatedLinks([['bio/'+chapter,archiveData.bio[chapter-1].label],['atlas/'+(current===6?1:current+2),'Следующая точка']])}</section></div>`;
+}
+const channels=[
+ [88.2,'Группа «Чарли»','Переговоры в лаборатории.','assets/charlie.mp3','radio/1','Эфир с расшифровкой'],
+ [92.6,'Последний сеанс Чуваша','«Илюх, это Чуваш. Карандаш мой у тебя? Да оставь себе. Только пообещай, что хоть раз нарисуешь меня красивым».','assets/serg.mp3','diary/6','Рисунок Ильи'],
+ [96.1,'Синяя Амбрелла','0315 / СР / 07 • 17','assets/packet.mp3','docs/1','К делу BSAA'],
+ [101.5,'Неизвестный сигнал','По коридору кто-то идёт. Микрофон включился сам.','assets/hall.mp3','diary/10','Лаборатория'],
+ [107.3,'Илья · Личная лента','«Серёг, ты был прав. Я всё-таки начал рисовать. Только когда рисую тебя, всё время хочется рассказать тебе, как выходит». Сохранилась только расшифровка.','assets/hiss.mp3','letter/1','Неотправленное письмо']
+];
+const hiss=channels[4][3];
+function tuner(){
+ pages.innerHTML=`<div class="showcase radio-page"><section class="dial"><div class="mini">Архив эфира · Реконструкция</div><h3>Полевой приёмник</h3>
+ <div class="glass"><output></output><span id="signal"></span><div class="ticks">${[88,92,96,100,104,108].map(n=>`<span>${n}</span>`).join('')}</div><input aria-label="Частота в МГц" type="range" min="88" max="108" step=".1" value="${tuner.value||88.2}" id="freq"></div>
+ <div class="tune"><button id="power" class="control"></button><button id="less" aria-label="Назад на 0,1 МГц">−</button><div id="wheel" role="slider" tabindex="0" aria-label="Ручка настройки" aria-valuemin="88" aria-valuemax="108"></div><button id="more" aria-label="Вперёд на 0,1 МГц">+</button></div>
+ <div id="tuned" aria-live="polite"></div><div class="stationlist">${channels.slice(0,4).map(([f,t])=>`<button data-preset="${f}">${f.toFixed(1).replace('.',',')} · ${t}</button>`).join('')}<a href="#docs/4">? · Запись вне сетки</a></div></section></div>`;
+ let a=new Audio(),on=false,idx=-2,version=0;
+ const r=$('#freq'),wheel=$('#wheel'),power=$('#power');
+ function play(){
+   const token=++version;a.pause();wind.volume=on?.09:.56;
+   power.innerHTML=on?'Выключить':'Включить';
+   if(!on)return;
+   a.loop=idx<0;a.volume=idx<0||idx===4?.22:.82;a.src=idx<0?hiss:channels[idx][3];
+   a.play().catch(()=>{if(token===version){on=false;play();$('#signal').textContent='Нет звука'}});
+ }
+ function tune(v){
+  r.value=clamp(v,88,108).toFixed(1);v=tuner.value=+r.value;
+  $('output').textContent=v.toFixed(1).replace('.',',')+' МГц';
+  wheel.style.transform='rotate('+((v-88)*45-60)+'deg)';wheel.setAttribute('aria-valuenow',v);
+  const i=channels.findIndex(c=>Math.abs(c[0]-v)<.051);
+  $('#signal').textContent=i<0?'Поиск':'Сигнал';
+  if(idx===i)return;
+  idx=i;play();const c=channels[i];
+  $('#tuned').innerHTML=c?`<b>${c[1]}</b><p>${c[2]}</p>${i===2?'<details><summary>Показать расшифровку</summary>Кораблев зачислен в «Синюю Розу». Июль 2017 года.</details>':''}${relatedLinks([[c[4],c[5]]])}`:'Вращай ручку или двигай шкалу. Для точной настройки используй кнопки − и +.';
+ }
+ r.oninput=()=>tune(+r.value);power.onclick=()=>{on=!on;play()};
+ a.onended=()=>{if(idx===0)mark('audio');on=false;play()};
+ $('#less').onclick=()=>tune(+r.value-.1);$('#more').onclick=()=>tune(+r.value+.1);
+ document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>tune(+b.dataset.preset));
+ let last;const angle=e=>{let b=wheel.parentNode.getBoundingClientRect(),w=wheel.getBoundingClientRect();return Math.atan2(e.clientY-b.y-b.height/2,e.clientX-w.x-w.width/2)};
+ wheel.onpointerdown=e=>{last=angle(e);wheel.setPointerCapture(e.pointerId)};
+ wheel.onpointermove=e=>{if(!wheel.hasPointerCapture(e.pointerId))return;let d=angle(e)-last;
+ d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)>.04){tune(+r.value+d*4/Math.PI);last=angle(e)}};
+ wheel.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.stopPropagation();e.preventDefault();tune(+r.value+(['ArrowUp','ArrowRight'].includes(e.key)?.1:-.1))}};
+ tune(+r.value);dispose=()=>{version++;a.pause();a.onended=null};
+}
+
+// На этом устройстве сохраняются только отметки прочтения
+const seen=new Set((getPref('trail3')||'').split(',').filter(Boolean));
+const goals=[...keeps.map(([n],i)=>['k'+i,'trunk/'+(i+2),n+' · оборот']),...['Складень','Жетон','Снимок','Чай','Винтовка','Орден','Медаль'].map((t,i)=>{let k=['relics/1','relics/2','photo/1','tea/1','rifle/1','awards/1','awards/2'][i];return [k,k,t]}),...archiveData.diary.map((e,i)=>['d'+i,'diary/'+(i+1),e.label+' · '+e.mark]),['audio','radio/1','Эфир «Чарли» до конца']];
+const finished=()=>goals.every(([k])=>seen.has(k));
+function saveProgress(){
+ setPref('trail3',[...seen].join(','));
+ const left=goals.filter(([k])=>!seen.has(k));
+ $('#seal').hidden=!!left.length;
+ $('#track').textContent=left.length?'Следы · '+(goals.length-left.length)+' / '+goals.length:'Конверт найден';
+ $('#trail').innerHTML=left.length?`<p>Чтобы найти конверт, переверни вещи в ящике, осмотри предметы, дочитай дневник и дослушай эфир. Остались</p><div class="links">${left.map(([k,path,t])=>`<a href="#${path}">${safe(t)}</a>`).join('')}</div>`:'<a class="control" href="#last/1">Открыть письмо Ильи</a>';
+}
+function mark(k){if(!seen.has(k)){seen.add(k);saveProgress()}}
+$('#track').onclick=()=>{$('#trail').hidden=!$('#trail').hidden;if(!$('#trail').hidden)$('#trail').scrollIntoView({block:'nearest'})};
+saveProgress();
+function lastLetter(){
+ if(!finished()){
+  pages.innerHTML='<div class="showcase letter-bg"><section class="letter"><h3>Запечатано</h3><p>На столе под надписью «Следы» отмечены оставшиеся вещи и записи.</p><a href="#desk">К столу →</a></section></div>';return
+ }
+ const v=wind.volume;
+ let fade=setInterval(()=>{wind.volume=Math.max(0,wind.volume-.035);if(!wind.volume)clearInterval(fade)},90);
+ dispose=()=>{clearInterval(fade);wind.volume=v};
+ pages.innerHTML=`<div class="showcase letter-bg finale"><section class="letter"><div class="mini">Без даты · Эпилог</div><h3>Пап, помнишь, как я окно разбил?</h3>
+ <p>Ты тогда дал мне карандаш и велел нарисовать, что за ним.</p><p>А я вот сижу сейчас, рисую наш двор. И всё никак не могу закончить.</p><p>Забыл, в какую сторону у нас калитка открывается. Представляешь?</p><p>Оставь её открытой, ладно? Я сам тихонько войду.</p><p>Твой Илья.</p>
+ ${relatedLinks([['trunk/3','Письмо отца'],['bio/2','Сергиев Посад']])}</section></div>`;
+}
+const isQuiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let motion=!isQuiet&&getPref('motion')!=='off',night=getPref('night')==='yes',rain=getPref('rain')!=='off';
+const particles=(n)=>Array.from({length:n},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:-${Math.random()*12}s;--t:${.6+Math.random()}"></i>`).join('');
+$('.hero').insertAdjacentHTML('afterbegin','<div class="shower" aria-hidden="true">'+particles(98)+'</div>');
+$('.desk-scene').insertAdjacentHTML('beforeend','<div class="dust" aria-hidden="true">'+particles(36)+'</div><div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>');
+function weather(){
+ for(let [id,on,t] of [['day',night,night?'Ночь':'День'],['rain',rain,rain?'Дождь вкл.':'Дождь выкл.'],['motion',motion,motion?'Движение вкл.':'Движение выкл.']]){
+  $('#'+id).textContent=t;$('#'+id).setAttribute('aria-pressed',on)
+ }
+ document.body.classList.toggle('night',night);document.body.classList.toggle('raining',rain);document.body.classList.toggle('still',!motion)
+}
+$('#day').onclick=()=>{night=!night;setPref('night',night?'yes':'no');weather()};
+$('#rain').onclick=()=>{rain=!rain;setPref('rain',rain?'on':'off');weather()};
+$('#motion').onclick=()=>{motion=!motion;setPref('motion',motion?'on':'off');weather()};weather();
+const idle=new Audio('assets/call.mp3');idle.volume=.38;
+let timer,called=false;
+function resetIdle(){
+ clearTimeout(timer);
+ if(called||wind.paused||document.hidden||section)return;
+ timer=setTimeout(()=>{if(!section&&!wind.paused&&!document.hidden){called=true;idle.play().catch(()=>{});notice('Рук · Илья! Ты меня слышишь?')}},65000)
+}
+for(const name of ['keydown','pointerdown','pointermove','scroll','visibilitychange'])document.addEventListener(name,resetIdle,{passive:true});
+wind.addEventListener('play',resetIdle);
+wind.addEventListener('pause',()=>{idle.pause();resetIdle()});
+
+
+sections.atlas=stops.map(([title])=>({title}));
+sections.docs=reports.map(([title])=>({title}));
+sections.trunk.push(...keeps.map(([title])=>({title})));
 window.addEventListener('hashchange',route);
 route();
 })();
