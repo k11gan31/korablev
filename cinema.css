@@ -1,0 +1,21 @@
+#again{display:inline-flex;align-items:center;gap:.5em;color:var(--amber);min-height:42px;font-size:.94em}
+#again span{font-size:1.45em}
+#again:hover{color:white}
+#film{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;background:#050606;overflow:hidden}
+#film::backdrop{background:transparent;backdrop-filter:none}
+#film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#film .title{position:absolute;top:clamp(22px,6vh,80px);width:100%;text-align:center;letter-spacing:.27em;color:var(--amber);text-transform:uppercase;font:400 clamp(.72rem,1.1vw,1rem) Oswald,sans-serif}
+#film .begin{position:absolute;bottom:clamp(34px,12vh,150px);left:0;width:100%;display:grid;justify-items:center;gap:16px}
+#film .begin p{margin:0;color:#ece6da;font-size:.85rem;letter-spacing:.04em;text-shadow:0 1px 4px #000}
+#film .skip{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));padding:12px 15px;color:#eee7da;background:#101314bc;border:1px solid #ffe5bd40;border-radius:3px;font-size:.85rem}
+#film .skip:hover{color:var(--amber)}
+#film.running :is(.title,.begin),#film.landing :is(.title,.begin,.skip){display:none}
+#film.landing{background:transparent;pointer-events:none}
+html:has(#film[open]){overflow:hidden;scroll-behavior:auto}
+.desk-scene{max-width:190vh;margin-inline:auto}
+@media(max-width:800px){.desk-scene{max-width:min(100vw,190vh);margin-inline:calc((100% - min(100vw,190vh))/2)}#again{font-size:.83rem}}
+@media(max-width:640px){#film .title{top:17%}}
+@media(max-height:470px){#film .title{top:7%}#film .begin{bottom:4%;gap:5px}#film .begin p{font-size:.72rem}}
+.desk-scene:focus{outline:none}
+@media(max-aspect-ratio:1/1){#desk{min-height:100svh}}
+@media(min-aspect-ratio:2/1){.desk-scene{max-width:188dvh;margin-inline:auto}}

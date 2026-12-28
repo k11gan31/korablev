@@ -501,7 +501,7 @@ function route(){
    if(viewer.open)viewer.close();
    section='';resetIdle();document.title=originalTitle;
    pages.replaceChildren();
-   if(next==='desk')requestAnimationFrame(()=>$('#desk').scrollIntoView({block:'start'}));
+   if(next==='desk')requestAnimationFrame(()=>window.centerKorshunDesk ? window.centerKorshunDesk() : $('#desk').scrollIntoView({block:'start'}));
    if(next==='home')window.scrollTo(0,0);
    return;
  }
